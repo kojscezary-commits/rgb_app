@@ -1,6 +1,12 @@
 package pl.mat.swiatlo.ui
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import pl.mat.swiatlo.tile.LockControlService
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -53,6 +59,11 @@ private val TABS = listOf(
 
 class MainActivity : ComponentActivity() {
     private val app get() = application as SwiatloApp
+    private var askedNotifications = false
+
+    private val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) LockControlService.start(this)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -63,6 +74,18 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         app.repo.onForeground()
+        lifecycleScope.launch { ensureLockControls() }
+    }
+
+    /** Uruchamia powiadomienie na ekranie blokady; za pierwszym razem prosi o zgodę na powiadomienia. */
+    private suspend fun ensureLockControls() {
+        if (!app.store.current().lockControls) return
+        if (LockControlService.canNotify(this)) {
+            LockControlService.start(this)
+        } else if (!askedNotifications && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            askedNotifications = true
+            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     override fun onStop() {

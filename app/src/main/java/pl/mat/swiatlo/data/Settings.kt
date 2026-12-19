@@ -3,6 +3,7 @@ package pl.mat.swiatlo.data
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -21,6 +22,8 @@ data class AppSettings(
     val fadeMs: Int = 400,
     /** Czas przejścia przy włączaniu scen, wł./wył. całości. */
     val sceneFadeMs: Int = 1000,
+    /** Stałe powiadomienie z przyciskami na ekranie blokady. */
+    val lockControls: Boolean = true,
 ) {
     companion object {
         const val DEFAULT_HOST = "swiatlo.local"
@@ -32,6 +35,7 @@ class SettingsStore(private val context: Context) {
     private val hostKey = stringPreferencesKey("host")
     private val fadeKey = intPreferencesKey("fade_ms")
     private val sceneFadeKey = intPreferencesKey("scene_fade_ms")
+    private val lockKey = booleanPreferencesKey("lock_controls")
     private val scenesKey = stringPreferencesKey("scenes")
     private val scenesSer = ListSerializer(Scene.serializer())
 
@@ -40,6 +44,7 @@ class SettingsStore(private val context: Context) {
             host = p[hostKey] ?: AppSettings.DEFAULT_HOST,
             fadeMs = p[fadeKey] ?: 400,
             sceneFadeMs = p[sceneFadeKey] ?: 1000,
+            lockControls = p[lockKey] ?: true,
         )
     }
 
@@ -57,6 +62,7 @@ class SettingsStore(private val context: Context) {
             p[hostKey] = s.host.trim()
             p[fadeKey] = s.fadeMs
             p[sceneFadeKey] = s.sceneFadeMs
+            p[lockKey] = s.lockControls
         }
     }
 

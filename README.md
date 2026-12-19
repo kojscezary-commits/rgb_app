@@ -20,6 +20,9 @@ a w zapasie przez REST (`GET /api/state`, `POST /api/set`). Bez hasła.
   (lub zostaw ją bez zmian) → „Zapisz scenę”. Podgląd na żywo, edycja, usuwanie i zmiana kolejności.
 - **Urządzenia** – online/offline węzłów W0–W2, sygnał i wersja firmware (gdy W0 je poda), bateria pilota.
 - **Ustawienia** – adres W0, czasy płynnych przejść, dodanie kafelka.
+- **Przyciski na ekranie blokady** – stałe powiadomienie „Światło” (jak w Apka.nowa):
+  w zwiniętym widoku przycisk Wł./Wył. całości, po rozwinięciu pierwsze 4 sceny. Działa bez odblokowania.
+  Wymaga zgody na powiadomienia; wyłączysz je w Ustawieniach aplikacji.
 - **Kafelek „Światło” w Szybkich ustawieniach**
   - dotknięcie: przełącza całość (jak przycisk 1 pilota) – działa też **z ekranu blokady**,
   - przytrzymanie: okno z „Wszystko wł./wył.” i listą scen.
