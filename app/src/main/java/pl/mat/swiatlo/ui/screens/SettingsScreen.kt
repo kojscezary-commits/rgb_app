@@ -152,5 +152,14 @@ private fun requestTile(context: Context) {
         context.getString(R.string.tile_label),
         Icon.createWithResource(context, R.drawable.ic_tile),
         context.mainExecutor,
-    ) { }
+    ) { result ->
+        val msg = when (result) {
+            StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> "Dodano kafelek „Światło”"
+            StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> "Kafelek „Światło” już jest w Szybkich ustawieniach"
+            StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> "Nie dodano kafelka"
+            else -> "Telefon nie pozwolił dodać kafelka automatycznie (kod $result). " +
+                "Dodaj go ręcznie: rozwiń Szybkie ustawienia, dotknij ołówka i przeciągnij „Światło”."
+        }
+        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+    }
 }
