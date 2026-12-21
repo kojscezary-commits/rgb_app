@@ -1,7 +1,7 @@
 /*
  * pilot.ino – pilot na ESP32-C3 (Super Mini) z OLED 0,96" i 2 przyciskami
  *
- * Płytka: ESP32C3 Dev Module, rdzeń Arduino esp32 3.x,
+ * Płytka: ESP32C3 Dev Module, rdzeń Arduino esp32 4.x (kompiluje się też na 3.3),
  * Narzędzia -> USB CDC On Boot: Enabled (żeby działał monitor portu przez USB).
  *
  * Działanie:
@@ -24,6 +24,7 @@
 #include <U8g2lib.h>
 #include <Wire.h>
 #include <esp_sleep.h>
+#include <esp_idf_version.h>
 #include <driver/gpio.h>
 #include <Swiatlo.h>
 
@@ -555,7 +556,11 @@ static void goToSleep() {
     gpio_pullup_en((gpio_num_t)pin);
     gpio_pulldown_dis((gpio_num_t)pin);
   }
+#if ESP_IDF_VERSION_MAJOR >= 6   // rdzeń Arduino esp32 4.x (ESP-IDF 6): nowa nazwa funkcji
+  esp_sleep_enable_gpio_wakeup_on_hp_periph_powerdown(mask, ESP_GPIO_WAKEUP_GPIO_LOW);
+#else
   esp_deep_sleep_enable_gpio_wakeup(mask, ESP_GPIO_WAKEUP_GPIO_LOW);
+#endif
   LOG("śpię");
   Serial.flush();
   esp_deep_sleep_start();
@@ -569,7 +574,12 @@ void setup() {
 
   // Który przycisk obudził pilota
   int button = 0;
-  if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_GPIO) {
+#if ESP_IDF_VERSION_MAJOR >= 6
+  bool gpioWake = esp_sleep_get_wakeup_causes() & (1UL << ESP_SLEEP_WAKEUP_GPIO);
+#else
+  bool gpioWake = esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_GPIO;
+#endif
+  if (gpioWake) {
     uint64_t st = esp_sleep_get_gpio_wakeup_status();
     if (st & (1ULL << PIN_PRZYCISK_1)) button = BTN_1;
     else if (st & (1ULL << PIN_PRZYCISK_2)) button = BTN_2;
