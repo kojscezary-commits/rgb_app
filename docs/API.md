@@ -61,3 +61,9 @@ także z firmware, który nie zna scen.
 
 Kafelek Szybkich ustawień używa REST, gdy aplikacja nie jest otwarta: odczyt stanu i jedna komenda
 `set` dla `all`. Dlatego REST na W0 jest potrzebny do działania kafelka z ekranu blokady.
+
+## Firmware W0
+
+Firmware W0 (`firmware/w0_glowny`) obsługuje wszystkie rozszerzenia z tego pliku. Dodatkowo:
+`nodes.W0.channel` (kanał Wi-Fi/ESP-NOW) oraz `scene_save` bez pola `zones`, które zapisuje bieżący stan
+wszystkich stref (format ze specyfikacji). Pod adresem `http://<W0>/` jest prosta strona sterowania.
