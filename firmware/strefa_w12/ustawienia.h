@@ -13,5 +13,12 @@
 // Hasło aktualizacji przez Wi-Fi (Narzędzia -> Port -> swiatlo-szafa / swiatlo-lozko)
 #define OTA_PASS "123456"
 
-// Piny taśmy na ESP32 (WROOM-32): R, G, B, WW, CW
+// Piny taśmy: R, G, B, WW, CW. Dobierają się same według płytki wybranej w Arduino IDE.
+#if defined(CONFIG_IDF_TARGET_ESP32C3)
+// ESP32-C3 Super Mini (zastępczo, np. do testów). Pominięte: GPIO2/8/9 (piny rozruchowe,
+// GPIO8 to też niebieska dioda), GPIO18/19 (USB), GPIO20/21 (UART0).
+#define PINY_TASMY {3, 4, 5, 6, 7}
+#else
+// ESP32 (WROOM-32), wersja docelowa
 #define PINY_TASMY {32, 33, 25, 26, 27}
+#endif

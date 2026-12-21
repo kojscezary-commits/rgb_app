@@ -5,7 +5,7 @@ Trzy programy pod Arduino IDE (rdzeń **esp32 3.x**, sprawdzone na 3.3.13) i jed
 | Folder | Płytka | Wybór w Arduino IDE | Rola |
 |---|---|---|---|
 | `w0_glowny/` | ESP32-S3 (W0, biurko) | ESP32S3 Dev Module | Wi-Fi, API aplikacji, bramka ESP-NOW, własna taśma |
-| `strefa_w12/` | 2× ESP32 (W1 szafa, W2 łóżko) | ESP32 Dev Module | taśma strefy, rozkazy od W0 przez ESP-NOW |
+| `strefa_w12/` | 2× ESP32 (W1 szafa, W2 łóżko); zastępczo ESP32-C3 | ESP32 Dev Module (C3: ESP32C3 Dev Module) | taśma strefy, rozkazy od W0 przez ESP-NOW |
 | `pilot/` | ESP32-C3 Super Mini | ESP32C3 Dev Module, USB CDC On Boot: Enabled | deep sleep, 2 przyciski, OLED z menu |
 | `libraries/Swiatlo/` | – | – | protokół ESP-NOW, model koloru, płynne przejścia, LEDC |
 
@@ -28,6 +28,18 @@ Każdy szkic ma swój plik `ustawienia.h` (druga zakładka w Arduino IDE).
   ESP32-S3 → 4, 5, 6, 7, 15; zwykłe ESP32 → 32, 33, 25, 26, 27.
 - **W1/W2** (`strefa_w12/ustawienia.h`): te same `WIFI_SSID` i `WIFI_PASS` oraz
   **`STREFA 1` dla szafy, `STREFA 2` dla łóżka** – zmień przed wgraniem drugiej płytki.
+  Piny taśmy dobierają się same: zwykłe ESP32 → 32, 33, 25, 26, 27.
+- **W1/W2 na ESP32-C3 Super Mini** (zastępczo, np. do testów zamiast spalonego ESP32): ten sam szkic,
+  w Arduino IDE *Płytka: ESP32C3 Dev Module* i *USB CDC On Boot: Enabled* (bez tego monitor portu
+  przez USB jest pusty). Piny taśmy:
+
+  | Kanał | R | G | B | WW | CW |
+  |---|---|---|---|---|---|
+  | Pin C3 | GPIO3 | GPIO4 | GPIO5 | GPIO6 | GPIO7 |
+
+  Nie używaj GPIO2, 8, 9 (piny rozruchowe, na GPIO8 jest dioda płytki) ani GPIO18/19 (USB).
+  Bramki MOSFET-ów jak przy ESP32: rezystor szeregowy i rezystor do GND, żeby taśma nie błyskała przy starcie.
+  C3 zasilaj z przetwornicy 5 V (pin 5V) albo z USB, nigdy z 24 V.
 - **Pilot** (`pilot/ustawienia.h`): piny są ustawione tak:
 
   | Co | Pin C3 |

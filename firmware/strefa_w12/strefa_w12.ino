@@ -2,6 +2,8 @@
  * strefa_w12.ino – W1 (szafa) i W2 (łóżko), węzły stref
  *
  * Płytka: ESP32 (ESP32 Dev Module), rdzeń Arduino esp32 3.x.
+ * Zastępczo działa też na ESP32-C3 Super Mini (ESP32C3 Dev Module, USB CDC On Boot: Enabled),
+ * piny taśmy dobierają się same w ustawienia.h.
  * Ten sam program na obu płytkach – przed wgraniem ustaw STREFA w ustawienia.h.
  *
  * Co robi:
