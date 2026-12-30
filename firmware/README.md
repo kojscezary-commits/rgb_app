@@ -40,6 +40,10 @@ Każdy szkic ma swój plik `ustawienia.h` (druga zakładka w Arduino IDE).
   Nie używaj GPIO2, 8, 9 (piny rozruchowe, na GPIO8 jest dioda płytki) ani GPIO18/19 (USB).
   Bramki MOSFET-ów jak przy ESP32: rezystor szeregowy i rezystor do GND, żeby taśma nie błyskała przy starcie.
   C3 zasilaj z przetwornicy 5 V (pin 5V) albo z USB, nigdy z 24 V.
+  Na C3 szkic sam ogranicza moc nadawania do 8,5 dBm (płytka Super Mini przy pełnej mocy często nie łączy się
+  z Wi-Fi). Inną moc ustawisz w `ustawienia.h`, np. `#define MOC_NADAWANIA WIFI_POWER_11dBm`.
+- Gdy W1/W2 nie połączy się z Wi-Fi, nie skacze po kanałach: znajduje kanał sieci (czyli kanał W0),
+  trzyma na nim ESP-NOW i co 30 s próbuje połączyć się ponownie. Sprawdzone na rdzeniu 3.3.13 i 4.0.0.
 - **Pilot** (`pilot/ustawienia.h`): piny są ustawione tak:
 
   | Co | Pin C3 |

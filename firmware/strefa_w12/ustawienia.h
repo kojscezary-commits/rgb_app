@@ -18,6 +18,9 @@
 // ESP32-C3 Super Mini (zastępczo, np. do testów). Pominięte: GPIO2/8/9 (piny rozruchowe,
 // GPIO8 to też niebieska dioda), GPIO18/19 (USB), GPIO20/21 (UART0).
 #define PINY_TASMY {3, 4, 5, 6, 7}
+// C3 Super Mini przy pełnej mocy nadawania często nie łączy się z Wi-Fi (słaba antena płytki).
+// 8,5 dBm jak w pilocie; gdy dalej są kłopoty, spróbuj WIFI_POWER_11dBm albo WIFI_POWER_5dBm.
+#define MOC_NADAWANIA WIFI_POWER_8_5dBm
 #else
 // ESP32 (WROOM-32), wersja docelowa
 #define PINY_TASMY {32, 33, 25, 26, 27}
