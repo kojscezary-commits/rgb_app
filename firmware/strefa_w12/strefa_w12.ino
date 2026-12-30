@@ -2,6 +2,8 @@
  * strefa_w12.ino – W1 (szafa) i W2 (łóżko), węzły stref
  *
  * Płytka: ESP32 (ESP32 Dev Module), rdzeń Arduino esp32 3.x.
+ * Zastępczo działa też na ESP32-C3 Super Mini (ESP32C3 Dev Module, USB CDC On Boot: Enabled),
+ * piny taśmy dobierają się same w ustawienia.h.
  * Ten sam program na obu płytkach – przed wgraniem ustaw STREFA w ustawienia.h.
  *
  * Co robi:
@@ -23,11 +25,17 @@
 
 #include "ustawienia.h"
 
+// ESP32-C3 Super Mini: domyślnie mniejsza moc nadawania (przy pełnej często nie łączy się z Wi-Fi).
+// Można nadpisać w ustawienia.h (MOC_NADAWANIA).
+#if defined(CONFIG_IDF_TARGET_ESP32C3) && !defined(MOC_NADAWANIA)
+#define MOC_NADAWANIA WIFI_POWER_8_5dBm
+#endif
+
 #if STREFA != 1 && STREFA != 2
 #error "STREFA w ustawienia.h musi być 1 (szafa) albo 2 (łóżko)"
 #endif
 
-static const char *FW_VERSION = "1.0.0";
+static const char *FW_VERSION = "1.0.1";
 static const uint8_t PINS[5] = PINY_TASMY;
 static const uint32_t HEARTBEAT_MS = 10000;
 static const uint32_t HELLO_EVERY_MS = 2000;
@@ -54,6 +62,10 @@ static int8_t lastRssi = 0;
 static uint32_t lastFromW0 = 0;
 static uint32_t saveAt = 0;
 static const bool useWifi = sizeof(WIFI_SSID) > 1;
+static const uint32_t WIFI_RETRY_MS = 30000;   // bez Wi-Fi: nowa próba połączenia co 30 s
+static uint8_t apChannel = 0;    // kanał sieci Wi-Fi (= kanał W0), 0 = nieznany
+static uint32_t wifiTryUntil = 0;  // trwa łączenie z Wi-Fi do tej chwili (0 = nie)
+static uint32_t wifiNextTry = 0;   // następna próba połączenia (0 = brak)
 
 // ---------------------------------------------------------------- radio
 static void sendHello() {
@@ -140,10 +152,62 @@ static void onWifiUp() {
   otaStarted = true;
 }
 
+// Bez połączenia Wi-Fi rdzeń sam ponawia łączenie i skacze po kanałach, a wtedy ESP-NOW
+// tylko czasem trafia na kanał W0 (komendy dochodzą, ale W0 widzi strefę jako offline).
+// Dlatego po nieudanej próbie: wyłącz samoczynne ponawianie, znajdź kanał sieci i trzymaj się go.
+static void wifiHoldChannel() {
+  WiFi.setAutoReconnect(false);
+  WiFi.disconnect();
+  int n = WiFi.scanNetworks();
+  for (int i = 0; i < n; i++) {
+    if (WiFi.SSID(i) == WIFI_SSID) {
+      apChannel = WiFi.channel(i);
+      break;
+    }
+  }
+  WiFi.scanDelete();
+  if (apChannel) {
+    radio::setChannel(apChannel);
+    LOG("brak Wi-Fi – ESP-NOW trzyma kanał %u sieci \"%s\", nowa próba za %lu s", apChannel, WIFI_SSID,
+        (unsigned long)(WIFI_RETRY_MS / 1000));
+  } else {
+    LOG("brak Wi-Fi – nie widzę sieci \"%s\", nowa próba za %lu s", WIFI_SSID, (unsigned long)(WIFI_RETRY_MS / 1000));
+  }
+  registered = false;   // zgłoś się do W0 na tym kanale
+  wifiTryUntil = 0;
+  wifiNextTry = millis() + WIFI_RETRY_MS;
+  if (!wifiNextTry) wifiNextTry = 1;
+}
+
+static void wifiLoop(bool up, bool wasUp) {
+  uint32_t now = millis();
+  if (up) {
+    if (!wasUp) WiFi.setAutoReconnect(true);
+    wifiTryUntil = wifiNextTry = 0;
+    return;
+  }
+  if (wasUp) {   // właśnie utracone – daj rdzeniowi 15 s na samodzielny powrót
+    wifiTryUntil = now + 15000;
+    if (!wifiTryUntil) wifiTryUntil = 1;
+    return;
+  }
+  if (wifiTryUntil && (int32_t)(now - wifiTryUntil) >= 0) {
+    wifiHoldChannel();
+  } else if (!wifiTryUntil && wifiNextTry && (int32_t)(now - wifiNextTry) >= 0) {
+    wifiNextTry = 0;
+    WiFi.begin(WIFI_SSID, WIFI_PASS, apChannel);
+    wifiTryUntil = now + 10000;
+    if (!wifiTryUntil) wifiTryUntil = 1;
+  }
+}
+
 static void setupWifi() {
   if (useWifi) WiFi.setHostname(HOSTNAME);
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);   // ciągły odbiór ESP-NOW
+#ifdef MOC_NADAWANIA
+  WiFi.setTxPower(MOC_NADAWANIA);   // ESP32-C3 Super Mini: mniejsza moc = pewne łączenie
+#endif
   if (!useWifi) {
     radio::setChannel(KANAL_BEZ_WIFI);
     LOG("bez Wi-Fi, ESP-NOW na kanale %d", KANAL_BEZ_WIFI);
@@ -151,13 +215,16 @@ static void setupWifi() {
   }
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
+#ifdef MOC_NADAWANIA
+  WiFi.setTxPower(MOC_NADAWANIA);   // jeszcze raz po begin(), na wypadek gdyby rdzeń ją przywrócił
+#endif
   LOG("łączę z \"%s\"…", WIFI_SSID);
   uint32_t t0 = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) {
     out.update();
     delay(5);
   }
-  if (WiFi.status() != WL_CONNECTED) LOG("brak Wi-Fi – próbuję dalej w tle, strefa trzyma stan");
+  if (WiFi.status() != WL_CONNECTED) wifiHoldChannel();   // strefa trzyma stan, próbuje dalej co 30 s
 }
 
 // ---------------------------------------------------------------- Serial
@@ -238,6 +305,7 @@ void loop() {
     bool up = WiFi.status() == WL_CONNECTED;
     if (up && !wasUp) onWifiUp();
     if (!up && wasUp) LOG("Wi-Fi utracone – strefa trzyma stan");
+    wifiLoop(up, wasUp);
     wasUp = up;
     ArduinoOTA.handle();
   }
